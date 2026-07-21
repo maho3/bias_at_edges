@@ -3,14 +3,12 @@
 You fit for some quantity (a cluster mass, a redshift) with a Gaussian likelihood
 and a flat prior on a bounded interval $[A, B]$. You bin your recovered point estimates
 by the *true* value and find that low values come out too high and high values come out
-too low: the estimates revert toward the middle of the prior. It looks like shrinkage
-you never asked for, or a bug in the inference. It is neither. A correctly calibrated
+too low: the estimates revert toward the middle of the prior.
+
+A correctly calibrated
 posterior *must* do this, and the size of the effect is a closed-form expression with no
 free parameters. This note derives it and shows it on the cluster mass-velocity
-dispersion ($M$-$\sigma$) relation.
-
-The whole argument is analytic. There is no MCMC anywhere in this repository; every
-posterior is a truncated normal in closed form.
+dispersion ($M$-$\sigma$) relation. Everything is analytic, with no approximations.
 
 ## Contents
 
@@ -39,12 +37,20 @@ removed asymmetrically and the median is unbiased.*
 
 ## Step 0: the posterior is a truncated normal
 
-The Gaussian likelihood $p(x \mid y) \propto \exp[-(x-y)^2 / 2s^2]$ is symmetric in
-$x$ and $y$. Read as a function of $y$ for fixed data $x$, it is a
-$\mathrm{Normal}(x, s^2)$ density. Multiplying by a flat prior on $[A, B]$ and
-renormalizing gives, exactly,
+The Gaussian likelihood is symmetric in $x$ and $y$, so read as a function of $y$ for
+fixed data $x$ it is a $\mathrm{Normal}(x, s^2)$ density. Multiplying by the flat prior
+$\pi(y) \propto \mathbf{1}[A \le y \le B]$ and dropping constants,
 
-$$p(y \mid x) = \frac{\mathrm{Normal}(y; x, s^2)}{\Phi(v) - \Phi(u)}, \qquad y \in [A, B],$$
+$$\begin{aligned}
+p(y \mid x) &\propto p(x \mid y)\,\pi(y) \\
+&\propto \exp\!\left(-\frac{(x-y)^2}{2s^2}\right)\mathbf{1}[A \le y \le B] \\
+&= \exp\!\left(-\frac{(y-x)^2}{2s^2}\right)\mathbf{1}[A \le y \le B].
+\end{aligned}$$
+
+The right-hand side is a $\mathrm{Normal}(x, s^2)$ density restricted to $[A, B]$;
+normalizing over that interval gives, exactly,
+
+$$p(y \mid x) = \frac{1}{s}\,\frac{\phi\!\left((y-x)/s\right)}{\Phi(v) - \Phi(u)}, \qquad y \in [A, B],$$
 
 a $\mathrm{Normal}(x, s^2)$ **truncated to $[A, B]$**. No approximation.
 
@@ -54,22 +60,33 @@ Let $Z = (Y - x)/s$. The interval $[A, B]$ becomes $[u, v]$ with
 
 $$u = \frac{A - x}{s}, \qquad v = \frac{B - x}{s}, \qquad u < v.$$
 
-The truncated cdf is
+Conditioning the standard normal $Z$ on the event $Z \in [u, v]$ gives the truncated cdf
 
-$$F(z) = \frac{\Phi(z) - \Phi(u)}{\Phi(v) - \Phi(u)}.$$
+$$\begin{aligned}
+F(z) = P(Z \le z \mid u \le Z \le v)
+&= \frac{P(u \le Z \le z)}{P(u \le Z \le v)} \\
+&= \frac{\Phi(z) - \Phi(u)}{\Phi(v) - \Phi(u)}.
+\end{aligned}$$
 
 ## Step 2: the median in probability space
 
-Solve $F(z) = \tfrac12$:
+The median in the standardized coordinate solves $F(z) = \tfrac12$:
 
-$$\Phi(z) = \frac{\Phi(u) + \Phi(v)}{2}, \qquad
-h(x) = \Phi^{-1}\!\left(\frac{\Phi(u) + \Phi(v)}{2}\right), \qquad
-\widehat{Y}_{\rm med}(x) = x + s\,h(x).$$
+$$\begin{aligned}
+F(z) = \frac12
+&\iff \Phi(z) - \Phi(u) = \frac{\Phi(v) - \Phi(u)}{2} \\
+&\iff \Phi(z) = \frac{\Phi(u) + \Phi(v)}{2} \\
+&\iff z = \Phi^{-1}\!\left(\frac{\Phi(u) + \Phi(v)}{2}\right) =: h(x).
+\end{aligned}$$
+
+Undoing the standardization $Y = x + sZ$ turns the median of $Z$ into the median of $Y$:
+
+$$\widehat{Y}_{\rm med}(x) = x + s\,h(x).$$
 
 The interpretation is worth stating carefully, because it is the whole intuition.
 $\Phi$ is the cumulative-probability coordinate. The available mass does not run from
 $0$ to $1$; truncation confines it to levels $\Phi(u)$ through $\Phi(v)$. The median
-must halve *that* span, so in probability space it sits at the **midpoint of the two
+must halve that span, so in probability space it sits at the **midpoint of the two
 endpoints**, $(\Phi(u)+\Phi(v))/2$, and the median in $y$ is just that level pulled back
 through $\Phi^{-1}$.
 
@@ -84,10 +101,18 @@ midpoint through $\Phi^{-1}$.*
 $\Phi^{-1}$ is increasing with $\Phi^{-1}(\tfrac12) = 0$, so the sign of $h$ is the sign
 of its argument minus $\tfrac12$:
 
-$$h(x) > 0 \iff \Phi(u) + \Phi(v) > 1 \iff \Phi(v) > \Phi(-u) \iff v > -u \iff u + v > 0 \iff x < m,$$
+$$\begin{aligned}
+h(x) > 0
+&\iff \frac{\Phi(u) + \Phi(v)}{2} > \frac12 \\
+&\iff \Phi(u) + \Phi(v) > 1 \\
+&\iff \Phi(v) > 1 - \Phi(u) = \Phi(-u) \\
+&\iff v > -u \\
+&\iff u + v > 0 \\
+&\iff x < m,
+\end{aligned}$$
 
-using $\Phi(u) = 1 - \Phi(-u)$, then that $\Phi$ is strictly increasing, then
-$u + v = 2(m - x)/s$.
+using $1 - \Phi(u) = \Phi(-u)$ on the third line, that $\Phi$ is strictly increasing on
+the fourth, and $u + v = 2(m - x)/s$ on the last.
 
 In plain terms, $v > -u$ says $(B - x) > (x - A)$: there is more room above the data
 point than below it. Truncation removes mass from whichever side is closer to a wall,
@@ -103,17 +128,31 @@ $-\Phi^{-1}(1-p)$ coincide, the antisymmetry that Step 4 uses.*
 
 ## Step 4: oddness about the midpoint
 
-Reflect the data through the midpoint, $x' = 2m - x$. Since $2m = A + B$,
+Reflect the data through the midpoint, $x' = 2m - x$. Using $2m = A + B$, the two walls
+trade places:
 
-$$u' = \frac{A - x'}{s} = -v, \qquad v' = \frac{B - x'}{s} = -u,$$
+$$\begin{aligned}
+u' &= \frac{A - x'}{s} = \frac{A - (A+B) + x}{s} = \frac{x - B}{s} = -v, \\
+v' &= \frac{B - x'}{s} = \frac{B - (A+B) + x}{s} = \frac{x - A}{s} = -u.
+\end{aligned}$$
 
-so the two walls trade places. The probability-space argument maps as
+Write $p = (\Phi(u) + \Phi(v))/2$ for the probability-space argument. At the reflected
+point it becomes
 
-$$\frac{\Phi(-v) + \Phi(-u)}{2} = 1 - \frac{\Phi(u) + \Phi(v)}{2},$$
+$$\begin{aligned}
+\frac{\Phi(u') + \Phi(v')}{2}
+&= \frac{\Phi(-v) + \Phi(-u)}{2} \\
+&= \frac{(1 - \Phi(v)) + (1 - \Phi(u))}{2} \\
+&= 1 - \frac{\Phi(u) + \Phi(v)}{2} = 1 - p.
+\end{aligned}$$
 
-i.e. $p \mapsto 1 - p$. Because $\Phi^{-1}(1-p) = -\Phi^{-1}(p)$,
+Because $\Phi^{-1}(1-p) = -\Phi^{-1}(p)$, both $h$ and the estimator flip about the
+midpoint:
 
-$$h(2m - x) = -h(x), \qquad \widehat{Y}_{\rm med}(2m - x) = 2m - \widehat{Y}_{\rm med}(x).$$
+$$\begin{aligned}
+h(2m - x) &= \Phi^{-1}(1 - p) = -\Phi^{-1}(p) = -h(x), \\
+\widehat{Y}_{\rm med}(2m - x) &= (2m - x) + s\,h(2m - x) = 2m - \big(x + s\,h(x)\big) = 2m - \widehat{Y}_{\rm med}(x).
+\end{aligned}$$
 
 This is a consistency requirement, not a discovery: the entire problem is invariant
 under $y \mapsto 2m - y$, so its bias curve *has* to be odd about $m$. Combined with
@@ -142,12 +181,22 @@ $P(T(X) \le T(c)) = P(X \le c)$, so $T(\mathrm{median}\,X)$ is the median of $T(
 Apply this with $T = \widehat{Y}_{\rm med}$. Given $Y = y$, the data
 $X \sim \mathrm{Normal}(y, s^2)$ has median exactly $y$, so
 
-$$\mathrm{median}\big[\,\widehat{Y}_{\rm med} \mid Y = y\,\big]
-= \widehat{Y}_{\rm med}(y) = y + s\,h(y),$$
+$$\begin{aligned}
+\mathrm{median}\big[\,\widehat{Y}_{\rm med} \mid Y = y\,\big]
+&= \widehat{Y}_{\rm med}\big(\mathrm{median}[X \mid Y = y]\big) \\
+&= \widehat{Y}_{\rm med}(y) \\
+&= y + s\,h(y),
+\end{aligned}$$
 
-with no integral over $X$ at all. The bias of the recovered median at true value $y$ is
+with no integral over $X$ at all: the first line is the equivariance, the second uses
+$\mathrm{median}[X \mid Y = y] = y$. Subtracting $y$ and expanding $h$ gives the bias of
+the recovered median at true value $y$,
 
-$$\boxed{\;\Delta_{\rm med}(y) = s\,\Phi^{-1}\!\left(\frac{\Phi\!\big((A-y)/s\big) + \Phi\!\big((B-y)/s\big)}{2}\right).\;}$$
+$$\begin{aligned}
+\Delta_{\rm med}(y)
+&= \mathrm{median}\big[\,\widehat{Y}_{\rm med} \mid Y = y\,\big] - y = s\,h(y) \\
+&= \boxed{\;s\,\Phi^{-1}\!\left(\frac{\Phi\!\big((A-y)/s\big) + \Phi\!\big((B-y)/s\big)}{2}\right).\;}
+\end{aligned}$$
 
 This equivariance is special to quantiles: it is why the whole note works with the
 posterior median rather than the mean.
@@ -170,12 +219,19 @@ $$\Delta_{\rm med} = s\,\Phi^{-1}\!\left(\frac{1 + \Phi(-t)}{2}\right).$$
   normal. Why: exactly half the data land outside the prior and are folded away, the
   posterior is a half-Gaussian, and the median of a half-Gaussian is the 75th percentile
   of the full one.
-- **Far from the wall.** Linearize $\Phi^{-1}(\tfrac12 + \tfrac{\varepsilon}{2}) \approx
-  (\varepsilon/2)/\phi(0)$ with $\varepsilon = \Phi(-t)$:
+- **Far from the wall.** The argument $\tfrac12 + \tfrac{\varepsilon}{2}$ with
+  $\varepsilon = \Phi(-t)$ sits just above $\tfrac12$, so linearize $\Phi^{-1}$ there
+  using $(\Phi^{-1})'(\tfrac12) = 1/\phi(0) = \sqrt{2\pi}$, and use the Gaussian tail
+  bound $\Phi(-t) \sim \phi(t)/t$:
 
-  $$\Delta_{\rm med} \approx s\sqrt{\tfrac{\pi}{2}}\,\Phi(-t) \sim s\sqrt{\tfrac{\pi}{2}}\,\frac{\phi(t)}{t},$$
+  $$\begin{aligned}
+  \Delta_{\rm med}
+  &= s\,\Phi^{-1}\!\left(\tfrac12 + \tfrac{\varepsilon}{2}\right) \\
+  &\approx s\,\frac{\varepsilon/2}{\phi(0)} = s\sqrt{\frac{\pi}{2}}\,\varepsilon \\
+  &= s\sqrt{\frac{\pi}{2}}\,\Phi(-t) \;\sim\; s\sqrt{\frac{\pi}{2}}\,\frac{\phi(t)}{t}.
+  \end{aligned}$$
 
-  so the bias dies like $e^{-t^2/2}$, a Gaussian tail. It is negligible within a couple
+  So the bias dies like $e^{-t^2/2}$, a Gaussian tail. It is negligible within a couple
   of $s$ of the wall.
 
 | $t$ | 0 | 0.5 | 1 | 2 | 3 | 4 |

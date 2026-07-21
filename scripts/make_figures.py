@@ -67,7 +67,9 @@ def fig01():
     axes[0].set_ylabel("posterior density")
     axes[0].plot([], [], color=C_GREY, ls=":", label=r"data $x$")
     axes[0].plot([], [], color=C_MED, label="median")
-    axes[0].legend(loc="upper left", fontsize=8, frameon=False)
+    handles, labels = axes[0].get_legend_handles_labels()
+    axes[2].legend(handles, labels, loc="center left", bbox_to_anchor=(1.02, 0.5),
+                   fontsize=8, frameon=True, framealpha=0.95, edgecolor="0.7")
     save(fig, "fig01_truncated_posterior.jpg")
 
 
