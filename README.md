@@ -1,16 +1,28 @@
-# Mean-reversion at the edges of a flat prior is correct Bayesian behaviour
+# Mean-reversion at the edges of a flat prior is correct Bayesian behavior
 
-You fit for some quantity — a cluster mass, a redshift — with a Gaussian likelihood
+You fit for some quantity (a cluster mass, a redshift) with a Gaussian likelihood
 and a flat prior on a bounded interval $[A, B]$. You bin your recovered point estimates
 by the *true* value and find that low values come out too high and high values come out
 too low: the estimates revert toward the middle of the prior. It looks like shrinkage
 you never asked for, or a bug in the inference. It is neither. A correctly calibrated
 posterior *must* do this, and the size of the effect is a closed-form expression with no
-free parameters. This note derives it and shows it on the cluster mass–velocity
-dispersion ($M$–$\sigma$) relation.
+free parameters. This note derives it and shows it on the cluster mass-velocity
+dispersion ($M$-$\sigma$) relation.
 
 The whole argument is analytic. There is no MCMC anywhere in this repository; every
 posterior is a truncated normal in closed form.
+
+## Contents
+
+- [Setup](#the-setup): the model, and what the effect looks like.
+- [Step 0](#step-0-the-posterior-is-a-truncated-normal): the posterior is exactly a Gaussian truncated to $[A, B]$.
+- [Step 1](#step-1-standardize): standardize so the truncation interval becomes $[u, v]$.
+- [Step 2](#step-2-the-median-in-probability-space): the median is the midpoint of the endpoints in probability space.
+- [Step 3](#step-3-the-sign-the-median-retreats-from-the-nearer-wall): the sign rule, the median always retreats from the nearer wall.
+- [Step 4](#step-4-oddness-about-the-midpoint): the bias is odd about the midpoint, forced by symmetry.
+- [Step 5](#step-5-monotonicity): every posterior quantile increases with the data.
+- [Step 6](#step-6-the-payoff-with-no-integration-over-the-data): the closed-form bias curve, with no integration over the data.
+- [Step 7](#step-7-how-big-and-how-fast-it-dies): how big the bias is and how fast it dies away from the wall.
 
 ## The setup
 
@@ -21,22 +33,22 @@ cdf.
 ![Truncated posterior at three data locations](figures/fig01_truncated_posterior.jpg)
 
 *The posterior (shaded) is the untruncated Gaussian (dashed) with everything outside
-$[A,B]$ removed and the rest renormalised. Near a wall the truncation is one-sided, so
+$[A,B]$ removed and the rest renormalized. Near a wall the truncation is one-sided, so
 the median (red) sits inboard of the data $x$ (dotted); at the midpoint nothing is
 removed asymmetrically and the median is unbiased.*
 
-## Step 0 — the posterior is a truncated normal
+## Step 0: the posterior is a truncated normal
 
 The Gaussian likelihood $p(x \mid y) \propto \exp[-(x-y)^2 / 2s^2]$ is symmetric in
 $x$ and $y$. Read as a function of $y$ for fixed data $x$, it is a
 $\mathrm{Normal}(x, s^2)$ density. Multiplying by a flat prior on $[A, B]$ and
-renormalising gives, exactly,
+renormalizing gives, exactly,
 
 $$p(y \mid x) = \frac{\mathrm{Normal}(y; x, s^2)}{\Phi(v) - \Phi(u)}, \qquad y \in [A, B],$$
 
 a $\mathrm{Normal}(x, s^2)$ **truncated to $[A, B]$**. No approximation.
 
-## Step 1 — standardise
+## Step 1: standardize
 
 Let $Z = (Y - x)/s$. The interval $[A, B]$ becomes $[u, v]$ with
 
@@ -46,7 +58,7 @@ The truncated cdf is
 
 $$F(z) = \frac{\Phi(z) - \Phi(u)}{\Phi(v) - \Phi(u)}.$$
 
-## Step 2 — the median in probability space
+## Step 2: the median in probability space
 
 Solve $F(z) = \tfrac12$:
 
@@ -67,7 +79,7 @@ through $\Phi^{-1}$.
 between the levels $\Phi(u)$ and $\Phi(v)$; the median (red) is the pull-back of their
 midpoint through $\Phi^{-1}$.*
 
-## Step 3 — the sign: the median retreats from the nearer wall
+## Step 3: the sign, the median retreats from the nearer wall
 
 $\Phi^{-1}$ is increasing with $\Phi^{-1}(\tfrac12) = 0$, so the sign of $h$ is the sign
 of its argument minus $\tfrac12$:
@@ -80,16 +92,16 @@ $u + v = 2(m - x)/s$.
 In plain terms, $v > -u$ says $(B - x) > (x - A)$: there is more room above the data
 point than below it. Truncation removes mass from whichever side is closer to a wall,
 and removing mass from below pushes the median up. **The median always retreats from the
-nearer wall — that is, toward the middle.** Notice this argument used only that
+nearer wall, that is, toward the middle.** Notice this argument used only that
 truncation is asymmetric about $x$; it never used that the likelihood is Gaussian.
 
 ![Properties of Phi](figures/fig02_phi_shape.jpg)
 
 *(a) $\Phi$ is increasing and bounded, with $\Phi(0)=\tfrac12$. (b) $\Phi(u)+\Phi(v)$
 crosses $1$ exactly at $x=m$, which is the sign rule of Step 3. (c) $\Phi^{-1}(p)$ and
-$-\Phi^{-1}(1-p)$ coincide — the antisymmetry that Step 4 uses.*
+$-\Phi^{-1}(1-p)$ coincide, the antisymmetry that Step 4 uses.*
 
-## Step 4 — oddness about the midpoint
+## Step 4: oddness about the midpoint
 
 Reflect the data through the midpoint, $x' = 2m - x$. Since $2m = A + B$,
 
@@ -111,19 +123,19 @@ equal and opposite, vanishing only at $m$.
 ![The h function and its oddness](figures/fig04_h_function.jpg)
 
 *$h(x)$ crosses zero at $x=m$ and is positive to the left. Overlaying $-h(2m-x)$
-(dashed) lands exactly on $h(x)$ — the visual proof of Step 4.*
+(dashed) lands exactly on $h(x)$, the visual proof of Step 4.*
 
-## Step 5 — monotonicity
+## Step 5: monotonicity
 
 For $x_2 > x_1$ the likelihood ratio
 
 $$\frac{p(y \mid x_2)}{p(y \mid x_1)} \propto \exp\!\left(\frac{(x_2 - x_1)\,y}{s^2}\right)$$
 
 is increasing in $y$. This is the monotone likelihood ratio property; MLR implies
-stochastic dominance, which implies that **every** posterior quantile — not just the
-median — increases with $x$. So $\widehat{Y}_{\rm med}(x)$ is strictly increasing.
+stochastic dominance, which implies that **every** posterior quantile, not just the
+median, increases with $x$. So $\widehat{Y}_{\rm med}(x)$ is strictly increasing.
 
-## Step 6 — the payoff, with no integration over the data
+## Step 6: the payoff, with no integration over the data
 
 Medians commute with strictly increasing continuous maps: if $T$ is such a map then
 $P(T(X) \le T(c)) = P(X \le c)$, so $T(\mathrm{median}\,X)$ is the median of $T(X)$.
@@ -137,7 +149,7 @@ with no integral over $X$ at all. The bias of the recovered median at true value
 
 $$\boxed{\;\Delta_{\rm med}(y) = s\,\Phi^{-1}\!\left(\frac{\Phi\!\big((A-y)/s\big) + \Phi\!\big((B-y)/s\big)}{2}\right).\;}$$
 
-This equivariance is special to quantiles — it is why the whole note works with the
+This equivariance is special to quantiles: it is why the whole note works with the
 posterior median rather than the mean.
 
 ![Bias curve with Monte Carlo verification](figures/fig05_bias_curve.jpg)
@@ -146,7 +158,7 @@ posterior median rather than the mean.
 $X\sim\mathrm{Normal}(y,s^2)$, apply the posterior median, take the median over draws).
 At the wall the bias is $0.6745\,s$.*
 
-## Step 7 — how big, and how fast it dies
+## Step 7: how big, and how fast it dies
 
 Take a single lower wall at $A$ with the upper wall far away, and write
 $t = (y - A)/s$. Then $\Phi((B-y)/s) \to 1$ and
@@ -158,12 +170,12 @@ $$\Delta_{\rm med} = s\,\Phi^{-1}\!\left(\frac{1 + \Phi(-t)}{2}\right).$$
   normal. Why: exactly half the data land outside the prior and are folded away, the
   posterior is a half-Gaussian, and the median of a half-Gaussian is the 75th percentile
   of the full one.
-- **Far from the wall.** Linearise $\Phi^{-1}(\tfrac12 + \tfrac{\varepsilon}{2}) \approx
+- **Far from the wall.** Linearize $\Phi^{-1}(\tfrac12 + \tfrac{\varepsilon}{2}) \approx
   (\varepsilon/2)/\phi(0)$ with $\varepsilon = \Phi(-t)$:
 
   $$\Delta_{\rm med} \approx s\sqrt{\tfrac{\pi}{2}}\,\Phi(-t) \sim s\sqrt{\tfrac{\pi}{2}}\,\frac{\phi(t)}{t},$$
 
-  so the bias dies like $e^{-t^2/2}$ — a Gaussian tail. It is negligible within a couple
+  so the bias dies like $e^{-t^2/2}$, a Gaussian tail. It is negligible within a couple
   of $s$ of the wall.
 
 | $t$ | 0 | 0.5 | 1 | 2 | 3 | 4 |
@@ -175,39 +187,5 @@ $$\Delta_{\rm med} = s\,\Phi^{-1}\!\left(\frac{1 + \Phi(-t)}{2}\right).$$
 *Log-scale decay of $\Delta_{\rm med}/s$ with distance from the wall. The
 $\sqrt{\pi/2}\,\Phi(-t)$ approximation (dashed) is already excellent by $t\sim1$.*
 
-## What to do about it
-
-The bias is a property of the *boundary*, not of the estimator, so the fix is to keep
-the boundary away from where you report results.
-
-- **Extend the training/prior range past the region you will test on.** If you need
-  unbiased estimates over $[A, B]$, put the prior walls a buffer of a few $s$ outside it.
-  From the table, a buffer of $t$ knocks the residual median bias down to:
-
-  | buffer $t$ (in $s$) | 1 | 2 | 3 | 4 |
-  |---|---|---|---|---|
-  | residual $\Delta_{\rm med}/s$ | 0.20 | 0.029 | 0.0017 | 0.00004 |
-
-  Two $s$ removes all but $\sim3\%$ of $s$; three removes all but $\sim0.2\%$. Choose the
-  buffer from your tolerance and your $s$.
-- **Check coverage binned by the true value, not globally.** Step 4 forces the bias to
-  be antisymmetric about $m$, so a diagnostic that averages over the whole prior cancels
-  the two edges against each other and reports everything as fine. The demonstration
-  notebook shows exactly this: global 68% coverage comes out correct while the edge bins
-  are visibly off.
-
-The demonstration on the $M$–$\sigma$ relation, including the fix and the coverage
-diagnostic, is in [`notebooks/demo.ipynb`](notebooks/demo.ipynb).
-
-## Further reading
-
-- **Regression dilution / attenuation.** The same measurement-error geometry that
-  flattens fitted slopes. Kelly (2007), *ApJ* 665, 1489, on Bayesian regression with
-  measurement error in astronomy; Andreon & Hurn (2013), *Statistical Analysis and Data
-  Mining* 6, 15, a survey of regression in astronomy.
-- **Eddington bias.** Eddington (1913), *MNRAS* 73, 359 — the classic statement of how a
-  steep true distribution plus measurement scatter biases recovered quantities near a
-  boundary.
-- **Photometric redshifts.** Flat-prior or bounded training sets produce edge bias at the
-  low- and high-$z$ ends as a standing issue in the photo-$z$ literature; see the reviews
-  and template/machine-learning method papers there for the boundary behaviour.
+The demonstration on the $M$-$\sigma$ relation is in
+[`notebooks/demo.ipynb`](notebooks/demo.ipynb).
